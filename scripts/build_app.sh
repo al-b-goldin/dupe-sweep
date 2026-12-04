@@ -70,6 +70,7 @@ else
 fi
 codesign --verify --deep --strict "$APP" && echo "signature ok ($( [ -n "${DEVELOPER_ID:-}" ] && echo Developer ID || echo ad-hoc ))"
 
+if [ -n "${SKIP_DMG:-}" ]; then echo "== done (no disk image)"; exit 0; fi
 echo "== disk image"
 STAGE="$DIST/dmg"; rm -rf "$STAGE" "$DMG"; mkdir -p "$STAGE"
 cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
