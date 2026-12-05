@@ -24,7 +24,7 @@ struct DupeSweepApp: App {
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(replacing: .help) {
-                Link("Buy Me a Coffee", destination: Config.coffeeURL)
+                if Config.showsTips { Link("Buy Me a Coffee", destination: Config.coffeeURL) }
                 Link("Website", destination: Config.websiteURL)
             }
         }

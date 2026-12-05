@@ -53,8 +53,10 @@ struct CoffeeFooter: View {
             Label("Everything stays on your Mac. Nothing is uploaded.", systemImage: "lock.fill")
                 .font(.caption).foregroundStyle(.secondary)
             Spacer()
-            Link(destination: Config.coffeeURL) {
-                Label("Buy me a coffee", systemImage: "cup.and.saucer.fill").font(.caption.weight(.medium))
+            if Config.showsTips {
+                Link(destination: Config.coffeeURL) {
+                    Label("Buy me a coffee", systemImage: "cup.and.saucer.fill").font(.caption.weight(.medium))
+                }
             }
         }
     }

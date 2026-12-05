@@ -15,7 +15,7 @@ ENT="scripts/DupeSweep.entitlements"
 UPLOAD=0; [[ "${1:-}" == "--upload" ]] && UPLOAD=1
 
 # Reuse the normal build for the program, the icon and the Info.plist, then re-sign it here.
-VERSION="$VERSION" BUILD="$BUILD" BUNDLE_ID="$BUNDLE_ID" SKIP_DMG=1 ./scripts/build_app.sh >/dev/null
+APPSTORE=1 VERSION="$VERSION" BUILD="$BUILD" BUNDLE_ID="$BUNDLE_ID" SKIP_DMG=1 ./scripts/build_app.sh >/dev/null
 rm -rf "$OUT"; mkdir -p "$OUT"; cp -R "dist/$NAME.app" "$APP"
 /usr/libexec/PlistBuddy -c "Add :ITSAppUsesNonExemptEncryption bool false" "$APP/Contents/Info.plist"
 
@@ -24,6 +24,8 @@ if [[ $UPLOAD == 0 ]]; then
   codesign -d --entitlements - "$APP" 2>/dev/null | grep -q app-sandbox || { echo "error: sandbox entitlement missing"; exit 1; }
   echo "== self-test inside the App Sandbox"
   "$APP/Contents/MacOS/$EXE" --selftest
+  # Apple rejects outside tip links (guideline 3.1.1): the App Store build must not contain one.
+  if strings "$APP/Contents/MacOS/$EXE" | grep -qi "buymeacoffee"; then echo "error: tip link in the App Store build"; exit 1; fi
   echo "== done: sandboxed app at $APP (ad-hoc signed, not for upload)"
   exit 0
 fi
@@ -44,6 +46,7 @@ SIGN_ENT="$OUT/sign.entitlements"; cp "$ENT" "$SIGN_ENT"
 /usr/libexec/PlistBuddy -c "Add :com.apple.developer.team-identifier string $TEAM_ID" "$SIGN_ENT"
 codesign --force --options runtime --timestamp --entitlements "$SIGN_ENT" --sign "$APP_ID_CERT" "$APP"
 codesign --verify --strict "$APP"
+if strings "$APP/Contents/MacOS/$EXE" | grep -qi "buymeacoffee"; then echo "error: tip link in the App Store build"; exit 1; fi
 productbuild --component "$APP" /Applications --sign "$INST_CERT" "$PKG"
 echo "== validating and uploading $PKG"
 xcrun altool --validate-app -f "$PKG" -t macos --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"

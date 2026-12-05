@@ -33,10 +33,10 @@ struct DoneView: View {
                 Button(model.nothingMoved ? "Scan Again" : "Done") { if model.nothingMoved { model.scanAgain() } else { model.startOver() } }.buttonStyle(PrimaryButtonStyle())
             }.controlSize(.large).padding(.top, 6)
             Spacer()
-            VStack(spacing: 6) {
+            if Config.showsTips { VStack(spacing: 6) {
                 Text("Dupe Sweep is free. If it saved you some space and some time, a coffee is lovely.").font(.callout).foregroundStyle(.secondary)
                 Link(destination: Config.coffeeURL) { Label("Buy me a coffee", systemImage: "cup.and.saucer.fill") }
-            }.padding(.bottom, 8)
+            }.padding(.bottom, 8) }
         }
         .padding(28)
     }
