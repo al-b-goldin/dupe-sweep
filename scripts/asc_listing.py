@@ -14,9 +14,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asc_signing as a
 
 ROOT = a.ROOT
-VERSION = "1.1"
-LISTING = (ROOT / "docs" / "APP_STORE_LISTING.md").read_text()
-SCREENS = sorted((ROOT / "dist" / "appstore" / "screens").glob("*.png"))
+# Any app: set ASC_BUNDLE_ID, ASC_VERSION, ASC_LISTING (a listing .md in the same format) and ASC_SCREENS (folder of PNGs).
+import os
+VERSION = os.environ.get("ASC_VERSION", "1.1")
+LISTING = Path(os.environ.get("ASC_LISTING", ROOT / "docs" / "APP_STORE_LISTING.md")).read_text()
+SCREENS = sorted(Path(os.environ.get("ASC_SCREENS", ROOT / "dist" / "appstore" / "screens")).glob("*.png"))
 LEVELS = ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "gunsOrOtherWeapons",
           "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
           "horrorOrFearThemes", "matureOrSuggestiveThemes", "violenceCartoonOrFantasy",

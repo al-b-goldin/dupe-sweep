@@ -10,14 +10,15 @@ Reads ASC_KEY_ID, ASC_ISSUER_ID from the environment (build_mas.sh loads ~/.apps
 and the key from ~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8.
 Run alone with --check to only report what exists.
 """
-import base64, json, os, subprocess, sys, tempfile, time, urllib.error, urllib.request
+import base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from pathlib import Path
 
-BUNDLE_ID = "com.albgoldin.dupesweep"
-APP_NAME = "Dupe Sweep"
+# Any app: set ASC_BUNDLE_ID and ASC_APP_NAME (defaults are Dupe Sweep). The key and the two certificates are team-wide.
+BUNDLE_ID = os.environ.get("ASC_BUNDLE_ID", "com.albgoldin.dupesweep")
+APP_NAME = os.environ.get("ASC_APP_NAME", "Dupe Sweep")
 API = "https://api.appstoreconnect.apple.com/v1"
 ROOT = Path(__file__).resolve().parent.parent
-PROFILE_OUT = ROOT / "dist" / "mas-profile.provisionprofile"
+PROFILE_OUT = Path(os.environ.get("ASC_PROFILE_OUT", ROOT / "dist" / "mas-profile.provisionprofile"))
 KEYCHAIN = str(Path.home() / "Library/Keychains/login.keychain-db")
 STORE = Path.home() / ".appstoreconnect" / "signing"   # private keys of the certificates, 0700
 CERT_KINDS = {"DISTRIBUTION": "Apple Distribution", "MAC_INSTALLER_DISTRIBUTION": "Mac Installer Distribution"}
@@ -61,9 +62,13 @@ def call(method: str, path: str, body=None):
         sys.exit(f"App Store Connect said {e.code} for {method} {path}: {e.read().decode()[:600]}")
 
 
+# Apple names the installer identity "3rd Party Mac Developer Installer" in the keychain, not "Mac Installer Distribution".
+KEYCHAIN_NAMES = {"Mac Installer Distribution": ("Mac Installer Distribution", "3rd Party Mac Developer Installer")}
+
+
 def keychain_has(common_prefix: str) -> bool:
     out = subprocess.run(["security", "find-identity", "-v"], capture_output=True, text=True).stdout
-    return f'"{common_prefix}:' in out
+    return any(f'"{n}:' in out for n in KEYCHAIN_NAMES.get(common_prefix, (common_prefix,)))
 
 
 def ensure_wwdr():
@@ -85,7 +90,7 @@ def ensure_bundle_id() -> str:
         if b["attributes"]["identifier"] == BUNDLE_ID:
             return b["id"]
     r = call("POST", "/bundleIds", {"data": {"type": "bundleIds", "attributes": {
-        "identifier": BUNDLE_ID, "name": APP_NAME, "platform": "MAC_OS"}}})
+        "identifier": BUNDLE_ID, "name": re.sub(r"[^A-Za-z0-9 ]", "", APP_NAME), "platform": "MAC_OS"}}})
     print("created bundle ID", BUNDLE_ID)
     return r["data"]["id"]
 
@@ -96,8 +101,8 @@ def ensure_cert(kind: str) -> str:
     certs = call("GET", f"/certificates?filter[certificateType]={kind}&limit=50")["data"]
     if keychain_has(label) and certs:
         # Use the certificate whose serial matches the keychain identity.
-        ids = subprocess.run(["security", "find-certificate", "-a", "-c", label, "-p", KEYCHAIN],
-                             capture_output=True, text=True).stdout
+        ids = "".join(subprocess.run(["security", "find-certificate", "-a", "-c", n, "-p", KEYCHAIN],
+                                     capture_output=True, text=True).stdout for n in KEYCHAIN_NAMES.get(label, (label,)))
         serials = set()
         for pem in ids.split("-----END CERTIFICATE-----"):
             if "BEGIN" in pem:
@@ -131,7 +136,7 @@ def ensure_cert(kind: str) -> str:
 
 
 def ensure_profile(bundle: str, cert: str):
-    name = "Dupe Sweep Mac App Store"
+    name = f"{APP_NAME} Mac App Store"
     for p in call("GET", f"/profiles?filter[name]={urllib.request.quote(name)}&include=certificates")["data"]:
         if p["attributes"]["profileState"] == "ACTIVE":
             have = {c["id"] for c in p["relationships"]["certificates"].get("data", [])} if "data" in p["relationships"]["certificates"] else set()

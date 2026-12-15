@@ -10,7 +10,7 @@ for line in (Path.home() / ".appstoreconnect" / "dupesweep.env").read_text().spl
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import asc_signing as a
 
-APP = "6847427529"
+APP = os.environ.get("ASC_APP_ID", "6847427529")   # any app: set ASC_APP_ID
 v = [x for x in a.call("GET", f"/apps/{APP}/appStoreVersions")["data"] if x["attributes"]["platform"] == "MAC_OS"]
 state = v[0]["attributes"]["appStoreState"] if v else "NO_VERSION"
 try:

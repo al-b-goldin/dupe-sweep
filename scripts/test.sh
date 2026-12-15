@@ -16,3 +16,6 @@ if [[ "${1:-}" == "--selftest" ]]; then      # opens the app window for a few se
   swift build --product DupeSweep
   "$(swift build --show-bin-path)/DupeSweep" --selftest
 fi
+
+# App Store tooling (offline, no Apple account needed)
+/usr/bin/python3 scripts/test_asc_signing.py
