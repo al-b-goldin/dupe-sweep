@@ -16,3 +16,11 @@ are team-wide and already in the mini's keychain. Nothing below needs a password
 
 Paid apps: the Paid Apps Agreement, bank and tax are done once for the whole account (AL, 2026-12-15).
 EU (DSA trader) and China mainland are left out until the LLC; add them per app later.
+
+## The website sign-in (steps 2 and 5 only)
+
+Claude may not type AL's Apple password or a verification code. That is a fixed safety rule, and AL's permission does not change it.
+The fastest sign-in for AL: on the App Store Connect sign-in page, Claude clicks **Sign in with Passkey**, and AL approves
+with Touch ID on the Mac in front of him or with Face ID on his iPhone. After the sign-in, click **Trust** if Apple asks,
+so Apple stops asking for codes in that browser. Apple ends the web session after a while (both Chromes were signed out
+again on 2026-12-15), so Claude asks for one passkey sign-in per batch of new apps and does all the web steps in it.
